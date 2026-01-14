@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Script Generator | AI Studio</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1', // Indigo Neutro
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        },
+                        secondary: {
+                            500: '#64748b', // Slate
+                        },
+                        accent: {
+                            500: '#10b981', // Verde Sucesso
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        
+        /* Animações */
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Loader */
+        .magic-loader { animation: pulse-magic 1.5s infinite ease-in-out; }
+        @keyframes pulse-magic { 
+            0% { transform: scale(1); opacity: 1; } 
+            50% { transform: scale(1.1); opacity: 0.7; } 
+            100% { transform: scale(1); opacity: 1; } 
+        }
+
+        /* Badges e Tabela */
+        .badge-hook { background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .badge-body { background-color: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe; }
+        .badge-cta { background-color: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        
+        /* PDF Specifics */
+        .pdf-container { background: white; padding: 0; }
+        
+        /* Page Break Logic */
+        .break-inside-avoid { page-break-inside: avoid; break-inside: avoid; }
+        tr { page-break-inside: avoid; break-inside: avoid; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-primary-600 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-lg transform transition hover:scale-105">
+                    <i class="fa-solid fa-clapperboard text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">Universal Script Gen</h1>
+                    <p class="text-xs text-slate-500 font-medium">AI Creative Studio</p>
+                </div>
+            </div>
+            <div class="hidden md:flex items-center space-x-3">
+                <button onclick="toggleHistory()" class="text-slate-500 hover:text-primary-600 text-sm font-medium transition flex items-center bg-slate-50 px-3 py-1.5 rounded-md hover:bg-slate-100">
+                    <i class="fa-solid fa-clock-rotate-left mr-2"></i> Histórico
+                </button>
+                <div class="h-4 w-px bg-slate-300"></div>
+                <span class="text-xs font-semibold bg-green-100 text-green-700 px-2 py-1 rounded border border-green-200">v2.6 PDF Fix</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-5xl">
+
+        <section id="inputSection" class="fade-in" style="animation-delay: 0.1s;">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-lg font-semibold text-slate-800"><i class="fa-solid fa-layer-group mr-2 text-primary-500"></i>Configuração do Roteiro</h2>
+                        <p class="text-sm text-slate-500">Defina o contexto para gerar roteiros de alta performance.</p>
+                    </div>
+                </div>
+                
+                <form id="scriptForm" class="p-6 space-y-6">
+                    
+                    <div class="bg-blue-50 border border-blue-100 rounded-lg p-4 flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+                        <div class="flex-grow w-full">
+                            <label class="block text-xs font-bold text-blue-800 uppercase tracking-wider mb-1">
+                                <i class="fa-brands fa-google mr-1"></i> Gemini API Key
+                            </label>
+                            <div class="relative">
+                                <input type="password" id="userApiKey" placeholder="Cole sua chave AIza..." class="w-full bg-white border border-blue-200 rounded-lg pl-3 pr-10 py-2 text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none text-slate-700 shadow-sm">
+                                <i class="fa-solid fa-key absolute right-3 top-2.5 text-blue-300 text-xs"></i>
+                            </div>
+                        </div>
+                        <div class="text-xs text-blue-600 md:w-1/3 leading-snug">
+                            A chave é salva localmente no seu navegador. <a href="https://aistudio.google.com/app/apikey" target="_blank" class="underline font-bold hover:text-blue-800">Gerar Key Grátis no Google AI Studio</a>.
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                        <div class="md:col-span-4">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Cliente / Projeto</label>
+                            <input type="text" id="clientName" required placeholder="Ex: Nike, Curso de Inglês, Vlog Pessoal" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition text-sm">
+                        </div>
+                        <div class="md:col-span-5">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Assunto Principal (Tema)</label>
+                            <input type="text" id="mainTopic" required placeholder="Ex: Lançamento do Tênis X, Dicas de Verbos" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition text-sm">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Categoria</label>
+                            <div class="relative">
+                                <select id="category" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition text-sm bg-white appearance-none">
+                                    <option value="Marketing">Marketing / Vendas</option>
+                                    <option value="Educacional">Educacional / Tutorial</option>
+                                    <option value="Entretenimento">Entretenimento / Humor</option>
+                                    <option value="Institucional">Institucional / Branding</option>
+                                    <option value="Vlog">Lifestyle / Vlog</option>
+                                    <option value="Ficcao">Ficção / Curta</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down absolute right-3 top-3 text-slate-400 text-xs pointer-events-none"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-4 text-xs font-bold text-slate-400 uppercase tracking-wider mb-[-5px]">Parâmetros do Vídeo</div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Plataforma</label>
+                            <select id="platform" class="w-full px-3 py-2 border border-slate-300 rounded focus:ring-primary-500 outline-none text-sm bg-white">
+                                <option value="Instagram Reels">Instagram Reels</option>
+                                <option value="TikTok">TikTok</option>
+                                <option value="YouTube Shorts">YouTube Shorts</option>
+                                <option value="LinkedIn Video">LinkedIn Video</option>
+                                <option value="YouTube Video (Long)">YouTube (Longo)</option>
+                                <option value="VSL">VSL (Página de Vendas)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Duração Alvo</label>
+                            <select id="duration" class="w-full px-3 py-2 border border-slate-300 rounded focus:ring-primary-500 outline-none text-sm bg-white">
+                                <option value="15-30 segundos">Curto (15s - 30s)</option>
+                                <option value="45-60 segundos" selected>Médio (45s - 60s)</option>
+                                <option value="90 segundos">Longo (90s)</option>
+                                <option value="3 a 5 minutos">Extenso (3-5 min)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Estilo / Tom</label>
+                            <select id="style" class="w-full px-3 py-2 border border-slate-300 rounded focus:ring-primary-500 outline-none text-sm bg-white">
+                                <option value="Narrativo e Emocional">Narrativo / Storytelling</option>
+                                <option value="Direto e Comercial">Direto / Hard Sell</option>
+                                <option value="Dinamico e Humorado">Dinâmico / Humor</option>
+                                <option value="Tecnico e Autoritario">Técnico / Educativo</option>
+                                <option value="Cinematografico">Cinematográfico / Épico</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-1">Objetivo</label>
+                            <select id="goal" class="w-full px-3 py-2 border border-slate-300 rounded focus:ring-primary-500 outline-none text-sm bg-white">
+                                <option value="Conversão/Venda">Venda / Conversão</option>
+                                <option value="Engajamento">Comentários / Viral</option>
+                                <option value="Brand Awareness">Reconhecimento de Marca</option>
+                                <option value="Retenção">Educação / Valor</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Contexto Específico / Diferenciais</label>
+                        <textarea id="details" rows="2" placeholder="Ex: O produto é vegano; O público alvo são mães solteiras; Usar gírias da GenZ..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary-500 outline-none transition text-sm"></textarea>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit" class="w-full bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-white font-bold py-3.5 px-6 rounded-lg shadow-md transform hover:-translate-y-0.5 transition duration-200 flex justify-center items-center group">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-2 group-hover:rotate-12 transition"></i> Gerar Estratégia & Roteiro
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div id="historyPanel" class="hidden mt-6 bg-white rounded-lg shadow p-4 border border-slate-200 fade-in">
+                <h3 class="text-sm font-bold text-slate-600 mb-3 border-b pb-2">Histórico Local</h3>
+                <ul id="historyList" class="space-y-2 text-sm"></ul>
+            </div>
+        </section>
+
+        <section id="loadingSection" class="hidden max-w-2xl mx-auto text-center py-24 fade-in">
+            <div class="mb-8 relative inline-block">
+                <div class="absolute inset-0 bg-primary-200 rounded-full blur-xl opacity-50 animate-pulse"></div>
+                <i class="fa-solid fa-brain text-6xl text-primary-600 relative z-10 magic-loader"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">A IA está criando seu conteúdo...</h2>
+            <p id="loadingText" class="text-slate-500 font-medium">Analisando o nicho de mercado...</p>
+            
+            <div class="mt-8 w-64 mx-auto bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                <div id="progressBar" class="bg-primary-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </section>
+
+        <section id="resultSection" class="hidden space-y-6 fade-in">
+            
+            <div class="flex flex-col md:flex-row justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-slate-200 sticky top-4 z-40 bg-opacity-95 backdrop-blur">
+                <button onclick="resetApp()" class="text-slate-500 hover:text-primary-600 font-medium text-sm mb-2 md:mb-0 transition flex items-center bg-slate-50 px-3 py-2 rounded-lg hover:bg-primary-50">
+                    <i class="fa-solid fa-arrow-left mr-2"></i> Editar / Novo
+                </button>
+                <div class="flex space-x-2">
+                    <button onclick="downloadJSON()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 px-4 rounded-lg text-sm transition font-medium border border-slate-200 flex items-center">
+                        <i class="fa-solid fa-code mr-2"></i> JSON
+                    </button>
+                    <button onclick="copyText()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 px-4 rounded-lg text-sm transition font-medium border border-slate-200 flex items-center">
+                        <i class="fa-regular fa-copy mr-2"></i> Copiar
+                    </button>
+                    <button onclick="generatePDF()" class="bg-primary-600 hover:bg-primary-700 text-white py-2 px-4 rounded-lg text-sm shadow-md transition font-semibold flex items-center">
+                        <i class="fa-solid fa-file-pdf mr-2"></i> Baixar PDF
+                    </button>
+                </div>
+            </div>
+
+            <div id="pdfContent" class="bg-white rounded-xl shadow-lg overflow-hidden pdf-container">
+                
+                <div class="bg-slate-900 text-white p-8 border-b-4 border-primary-500 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <i class="fa-solid fa-clapperboard text-9xl"></i>
+                    </div>
+                    <div class="flex justify-between items-start relative z-10">
+                        <div>
+                            <div class="inline-block bg-primary-600 text-xs font-bold px-2 py-1 rounded mb-2 uppercase tracking-wide shadow-sm" id="resCategory">Categoria</div>
+                            <h2 id="resScriptTitle" class="text-2xl md:text-3xl font-bold leading-tight mb-1"></h2>
+                            <p id="resClient" class="text-slate-300 text-sm font-light"></p>
+                        </div>
+                        <div class="text-right hidden sm:block">
+                            <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">Gerado em</div>
+                            <div id="currentDate" class="font-mono text-sm font-bold bg-slate-800 px-2 py-1 rounded"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 space-y-8">
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center text-sm">
+                        <div class="p-3 bg-slate-50 rounded border border-slate-100">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold mb-1">Plataforma</div>
+                            <div id="resPlatform" class="font-bold text-slate-700 truncate"></div>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded border border-slate-100">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold mb-1">Duração</div>
+                            <div id="resDuration" class="font-bold text-slate-700 truncate"></div>
+                        </div>
+                         <div class="p-3 bg-slate-50 rounded border border-slate-100">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold mb-1">Estilo</div>
+                            <div id="resStyle" class="font-bold text-slate-700 truncate"></div>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded border border-slate-100">
+                            <div class="text-[10px] text-slate-400 uppercase font-bold mb-1">Objetivo</div>
+                            <div id="resGoal" class="font-bold text-slate-700 truncate"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-50 border-l-4 border-primary-500 p-5 rounded-r-lg break-inside-avoid">
+                        <h3 class="text-primary-800 font-bold mb-3 flex items-center text-sm uppercase tracking-wide">
+                            <i class="fa-solid fa-chart-line mr-2"></i> Análise de Tópico
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                            <div>
+                                <p class="font-bold text-slate-700 mb-2 flex items-center"><i class="fa-solid fa-fire text-orange-500 mr-2"></i>Tendências (Fazer)</p>
+                                <ul id="marketTrends" class="list-none text-slate-600 space-y-1.5 pl-1"></ul>
+                            </div>
+                            <div>
+                                <p class="font-bold text-slate-700 mb-2 flex items-center"><i class="fa-solid fa-ban text-red-500 mr-2"></i>Clichês (Evitar)</p>
+                                <ul id="marketAvoid" class="list-none text-slate-600 space-y-1.5 pl-1"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="break-inside-avoid">
+                         <h3 class="text-slate-800 font-bold mb-3 flex items-center text-base border-b border-slate-100 pb-2">
+                            <i class="fa-solid fa-magnet mr-2 text-primary-500"></i> Opções de Gancho (3 Primeiros Segundos)
+                        </h3>
+                        <div id="hooksList" class="grid grid-cols-1 gap-3 text-sm text-slate-700">
+                            </div>
+                    </div>
+
+                    <div class="break-inside-avoid">
+                        <div class="flex justify-between items-end mb-4 border-b border-slate-200 pb-2">
+                             <h3 class="text-lg font-bold text-slate-800 flex items-center"><i class="fa-solid fa-list-ol mr-2 text-primary-500"></i> Roteiro Principal</h3>
+                             <span class="text-xs font-mono text-slate-400 bg-slate-100 px-2 py-1 rounded">Estrutura Otimizada</span>
+                        </div>
+                        
+                        <div class="overflow-x-auto rounded-lg border border-slate-200">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-500 text-xs uppercase tracking-wider">
+                                        <th class="p-3 font-bold w-16 border-b border-slate-200">Tempo</th>
+                                        <th class="p-3 font-bold w-24 border-b border-slate-200">Seção</th>
+                                        <th class="p-3 font-bold w-2/5 border-b border-slate-200">Visual (Ação/Tela)</th>
+                                        <th class="p-3 font-bold border-b border-slate-200">Áudio (Fala/Som)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="scriptTableBody" class="text-sm divide-y divide-slate-100">
+                                    </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-50 rounded-lg p-5 border border-emerald-100 break-inside-avoid shadow-sm">
+                        <h4 class="text-emerald-700 font-bold mb-2 flex items-center text-sm uppercase">
+                            <i class="fa-solid fa-lightbulb mr-2"></i> Dicas de Produção
+                        </h4>
+                        <ul id="proTips" class="space-y-2 text-slate-700 text-sm"></ul>
+                    </div>
+
+                    <div class="pt-2 break-inside-avoid">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center border-b border-slate-200 pb-2">
+                            <i class="fa-solid fa-pen-nib mr-2 text-primary-500"></i> Legendas & Distribuição
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="bg-white rounded-lg p-0 border border-slate-200 overflow-hidden shadow-sm">
+                                <div class="bg-slate-50 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                                    <span class="font-bold text-xs text-slate-600 uppercase">Legenda (Orgânico)</span>
+                                    <i class="fa-brands fa-instagram text-pink-500"></i>
+                                </div>
+                                <div class="p-4 bg-white">
+                                    <p id="organicCopyText" class="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed font-sans"></p>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-lg p-0 border border-slate-200 overflow-hidden shadow-sm">
+                                <div class="bg-slate-50 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                                    <span class="font-bold text-xs text-slate-600 uppercase">Texto para Anúncio (Ads)</span>
+                                    <i class="fa-solid fa-bullhorn text-blue-500"></i>
+                                </div>
+                                <div class="p-4 bg-white">
+                                    <p id="adCopyText" class="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed font-sans"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="bg-slate-50 p-4 text-center border-t border-slate-200 text-xs text-slate-400">
+                    Gerado via Universal Script Gen AI. Documento Confidencial.
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 mt-8 py-6">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-slate-400 text-sm">&copy; 2026 Universal Script Generator. Powered by Gemini.</p>
+        </div>
+    </footer>
+
+    <script>
+        // --- GLOBAL VARIABLES ---
+        let currentScriptData = null;
+        let responseCache = {}; // Simple session cache
+
+        // --- INIT ---
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('gemini_api_key');
+            if (savedKey) document.getElementById('userApiKey').value = savedKey;
+            renderHistoryList();
+        });
+
+        // --- VALIDATION & UTILS ---
+        function generateCacheKey(data) {
+            return JSON.stringify(data);
+        }
+
+        function validateScriptSchema(data) {
+            if (!data || typeof data !== 'object') throw new Error("Formato inválido retornado pela IA.");
+            
+            // Ensure Arrays exist
+            if (!data.marketAnalysis) data.marketAnalysis = { high: ["N/A"], avoid: ["N/A"] };
+            if (!data.hooks) data.hooks = ["Opção padrão de gancho"];
+            if (!data.script || !Array.isArray(data.script)) data.script = [];
+            
+            // Normalization
+            data.scriptTitle = data.scriptTitle || "Roteiro Sem Título";
+            
+            data.script.forEach((scene, i) => {
+                if (!scene.segmentType) scene.segmentType = i === 0 ? 'Intro' : 'Corpo';
+                if (!scene.audioType) scene.audioType = 'fala';
+                if (!scene.time) scene.time = '00s';
+                if (!scene.visual) scene.visual = '-';
+                if (!scene.audio) scene.audio = '-';
+            });
+
+            return data;
+        }
+
+        // --- MAIN LOGIC ---
+        async function runGeneration(e) {
+            e.preventDefault();
+            
+            const apiKey = document.getElementById('userApiKey').value.trim();
+            if (!apiKey) { alert("Insira sua chave API do Gemini."); return; }
+            localStorage.setItem('gemini_api_key', apiKey);
+
+            // Collect Form Data
+            const formData = {
+                client: document.getElementById('clientName').value,
+                topic: document.getElementById('mainTopic').value,
+                category: document.getElementById('category').value,
+                platform: document.getElementById('platform').value,
+                duration: document.getElementById('duration').value,
+                style: document.getElementById('style').value,
+                goal: document.getElementById('goal').value,
+                details: document.getElementById('details').value
+            };
+
+            // Check Cache
+            const cacheKey = generateCacheKey(formData);
+            if (responseCache[cacheKey]) {
+                console.log("Using Cached Response");
+                showResults(responseCache[cacheKey], formData);
+                return;
+            }
+
+            // UI Loading State
+            document.getElementById('inputSection').classList.add('hidden');
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('loadingSection').classList.remove('hidden');
+            
+            const loadingText = document.getElementById('loadingText');
+            const progressBar = document.getElementById('progressBar');
+            const steps = ["Analisando o nicho...", "Estruturando roteiro...", "Escrevendo copy...", "Refinando detalhes..."];
+            let stepIndex = 0;
+            
+            // Progress Bar Animation
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                if(progress < 95) {
+                    progress += Math.random() * 5;
+                    progressBar.style.width = `${Math.min(progress, 95)}%`;
+                }
+            }, 500);
+
+            const textInterval = setInterval(() => { if (stepIndex < steps.length) { loadingText.innerText = steps[stepIndex++]; } }, 2000);
+            
+            try {
+                const generatedData = await callGeminiAPI(formData, apiKey);
+                const validatedData = validateScriptSchema(generatedData);
+                
+                // Save to Cache & History
+                responseCache[cacheKey] = validatedData;
+                saveToHistory(formData);
+
+                clearInterval(textInterval);
+                clearInterval(progressInterval);
+                progressBar.style.width = "100%";
+                
+                setTimeout(() => showResults(validatedData, formData), 500);
+
+            } catch (error) {
+                clearInterval(textInterval);
+                clearInterval(progressInterval);
+                console.error(error);
+                alert("Erro: " + error.message);
+                resetApp();
+            }
+        }
+
+        async function callGeminiAPI(data, apiKey) {
+            // Using updated model name for consistency
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `
+            Você é um DIRETOR E ROTEIRISTA SÊNIOR especialista em ${data.category}.
+            Sua tarefa é criar um KIT COMPLETO DE VÍDEO para a plataforma ${data.platform}.
+
+            DADOS DO PROJETO:
+            - Cliente/Marca: ${data.client}
+            - Tema: ${data.topic}
+            - Duração Alvo: ${data.duration}
+            - Estilo: ${data.style}
+            - Objetivo: ${data.goal}
+            - Contexto Extra: ${data.details}
+
+            Gere um JSON com esta estrutura exata (sem markdown):
+            {
+                "scriptTitle": "Título criativo e curto",
+                "marketAnalysis": {
+                    "high": ["3 tendências do nicho para usar"],
+                    "avoid": ["3 clichês ou erros para evitar"]
+                },
+                "hooks": ["Opção de gancho visual/verbal 1", "Opção de gancho 2", "Opção 3"],
+                "script": [
+                    {
+                        "time": "00-05s",
+                        "segmentType": "Hook/Intro",
+                        "visual": "Descrição detalhada da cena...",
+                        "audio": "Texto falado ou descrição de som...",
+                        "audioType": "speaker" (ou 'voiceover' ou 'sfx'),
+                        "onScreenText": "Texto na tela (se houver)"
+                    }
+                    // Continue para preencher ${data.duration}
+                ],
+                "proTips": ["3 dicas de direção/iluminação/edição para esse estilo"],
+                "organicCopy": "Legenda engajadora para post com hashtags",
+                "adCopy": "Copy persuasiva (AIDA) para tráfego pago"
+            }
+            `;
+
+            const response = await fetch(API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: systemPrompt }] }],
+                    generationConfig: { responseMimeType: "application/json" }
+                })
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error?.message || "Falha na comunicação com a API Gemini.");
+            }
+            const json = await response.json();
+            return JSON.parse(json.candidates[0].content.parts[0].text);
+        }
+
+        // --- RENDERING ---
+        function showResults(data, formData) {
+            currentScriptData = data; // Store for export
+
+            // Header Infos
+            document.getElementById('resScriptTitle').innerText = data.scriptTitle;
+            document.getElementById('resClient').innerText = formData.client + " | " + formData.topic;
+            document.getElementById('resCategory').innerText = formData.category;
+            document.getElementById('currentDate').innerText = new Date().toLocaleDateString('pt-BR');
+            
+            document.getElementById('resPlatform').innerText = formData.platform;
+            document.getElementById('resDuration').innerText = formData.duration;
+            document.getElementById('resStyle').innerText = formData.style;
+            document.getElementById('resGoal').innerText = formData.goal;
+
+            // Lists
+            document.getElementById('marketTrends').innerHTML = data.marketAnalysis.high.map(i => `<li class="flex items-start"><span class="text-orange-500 mr-2">•</span>${i}</li>`).join('');
+            document.getElementById('marketAvoid').innerHTML = data.marketAnalysis.avoid.map(i => `<li class="flex items-start"><span class="text-red-500 mr-2">•</span>${i}</li>`).join('');
+
+            // Hooks
+            document.getElementById('hooksList').innerHTML = data.hooks.map((hook, idx) => `
+                <div class="bg-white p-3 border border-slate-200 rounded-lg flex items-start shadow-sm hover:border-primary-300 transition">
+                    <span class="bg-primary-100 text-primary-700 text-[10px] font-bold px-2 py-0.5 rounded mr-3 mt-0.5 whitespace-nowrap">Opção ${idx+1}</span>
+                    <span class="font-medium text-slate-700 leading-snug">${hook}</span>
+                </div>
+            `).join('');
+
+            // Script Table
+            const tableBody = document.getElementById('scriptTableBody');
+            tableBody.innerHTML = data.script.map(row => {
+                let badgeClass = 'badge-body';
+                let seg = row.segmentType.toLowerCase();
+                if (seg.includes('hook') || seg.includes('intro')) badgeClass = 'badge-hook';
+                if (seg.includes('cta') || seg.includes('final')) badgeClass = 'badge-cta';
+
+                let icon = 'fa-microphone';
+                let typeLabel = 'Fala';
+                if(row.audioType === 'voiceover') { icon = 'fa-microphone-lines'; typeLabel = 'Off'; }
+                if(row.audioType === 'sfx') { icon = 'fa-music'; typeLabel = 'SFX'; }
+
+                return `
+                <tr class="hover:bg-slate-50 transition border-b border-slate-50 group">
+                    <td class="p-3 font-mono text-slate-400 text-xs align-top pt-4">${row.time}</td>
+                    <td class="p-3 align-top pt-4">
+                        <span class="${badgeClass} text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wide inline-block">
+                            ${row.segmentType}
+                        </span>
+                    </td>
+                    <td class="p-3 align-top pt-4">
+                        <div class="text-slate-800 font-medium mb-1 leading-snug">${row.visual}</div>
+                        ${row.onScreenText ? `<div class="text-xs text-indigo-700 bg-indigo-50 border border-indigo-100 inline-block px-2 py-1 rounded mt-1"><i class="fa-solid fa-font mr-1 opacity-50"></i> "${row.onScreenText}"</div>` : ''}
+                    </td>
+                    <td class="p-3 align-top pt-4">
+                        <div class="flex items-start">
+                            <div class="mr-2 mt-0.5 text-slate-400 text-xs w-4 text-center"><i class="fa-solid ${icon}"></i></div>
+                            <div class="italic text-slate-600 leading-snug">${row.audio}</div>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            // Tips & Copy
+            document.getElementById('proTips').innerHTML = data.proTips.map(t => `<li class="flex items-start"><i class="fa-solid fa-check text-emerald-500 mt-1 mr-2 text-xs"></i><span>${t}</span></li>`).join('');
+            document.getElementById('organicCopyText').innerText = data.organicCopy;
+            document.getElementById('adCopyText').innerText = data.adCopy;
+
+            // Transition
+            document.getElementById('loadingSection').classList.add('hidden');
+            document.getElementById('resultSection').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetApp() {
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('inputSection').classList.remove('hidden');
+            document.getElementById('loadingSection').classList.add('hidden');
+            document.getElementById('progressBar').style.width = "0%";
+            window.scrollTo(0,0);
+        }
+
+        // --- HISTORY & EXPORT ---
+        function saveToHistory(formData) {
+            let history = JSON.parse(localStorage.getItem('uniScriptHistory') || '[]');
+            history.unshift({
+                date: new Date().toISOString(),
+                client: formData.client,
+                topic: formData.topic
+            });
+            if (history.length > 20) history.pop(); // Limit 20
+            localStorage.setItem('uniScriptHistory', JSON.stringify(history));
+            renderHistoryList();
+        }
+
+        function renderHistoryList() {
+            const history = JSON.parse(localStorage.getItem('uniScriptHistory') || '[]');
+            const list = document.getElementById('historyList');
+            if(history.length === 0) {
+                list.innerHTML = '<li class="text-slate-400 italic text-center py-2">Nenhum histórico recente.</li>';
+                return;
+            }
+            list.innerHTML = history.slice(0, 5).map(h => `
+                <li class="flex justify-between border-b border-slate-100 pb-2 last:border-0 hover:bg-slate-50 p-2 rounded transition cursor-pointer" title="Recarregar (Em breve)">
+                    <span><span class="font-semibold text-slate-700 block">${h.client}</span> <span class="text-xs text-slate-500">${h.topic}</span></span>
+                    <span class="text-slate-400 text-xs whitespace-nowrap ml-2">${new Date(h.date).toLocaleDateString()}</span>
+                </li>
+            `).join('');
+        }
+
+        function toggleHistory() {
+            const panel = document.getElementById('historyPanel');
+            panel.classList.toggle('hidden');
+        }
+
+        function downloadJSON() {
+            if(!currentScriptData) return;
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentScriptData, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", `Roteiro_${document.getElementById('clientName').value.replace(/\s+/g,'_')}.json`);
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function generatePDF() {
+            const element = document.getElementById('pdfContent');
+            const client = document.getElementById('clientName').value || 'Roteiro';
+            const opt = {
+                margin: [10, 10, 10, 10], // Margem de 10mm para evitar cortes
+                filename: `Roteiro_${client.replace(/\s+/g, '_')}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, letterRendering: true, scrollY: 0 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] } // Modo inteligente de quebra
+            };
+            
+            // Visual feedback button
+            const btn = event.currentTarget;
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Gerando...';
+            btn.disabled = true;
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            });
+        }
+
+        function copyText() {
+            if(!currentScriptData) return;
+            let text = `ROTEIRO: ${currentScriptData.scriptTitle}\nCLIENTE: ${document.getElementById('clientName').value}\n\n`;
+            
+            text += `GANCHOS SUGERIDOS:\n${currentScriptData.hooks.map(h => '- ' + h).join('\n')}\n\n`;
+            
+            text += `--- ROTEIRO ---\n`;
+            currentScriptData.script.forEach(s => {
+                text += `[${s.time}] ${s.segmentType.toUpperCase()}\nVISUAL: ${s.visual}\nÁUDIO (${s.audioType}): ${s.audio}\n\n`;
+            });
+            
+            text += `\nLEGENDA SUGERIDA:\n${currentScriptData.organicCopy}`;
+
+            // Try navigator clipboard first
+            if (navigator.clipboard && window.isSecureContext) {
+                 navigator.clipboard.writeText(text).then(() => {
+                    alert("Roteiro copiado para a área de transferência!");
+                 });
+            } else {
+                // Fallback
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    alert("Roteiro copiado!");
+                } catch (err) {
+                    console.error('Unable to copy', err);
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        // Prevent Enter submit
+        document.getElementById('scriptForm').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+            }
+        });
+
+        document.getElementById('scriptForm').addEventListener('submit', runGeneration);
+    </script>
+</body>
+</html>
